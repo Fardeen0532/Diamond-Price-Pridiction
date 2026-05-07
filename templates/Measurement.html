@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diamond Field Guide</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='Measurement.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="nav-brand">
+    <svg class="gem-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="18,3 33,13 33,24 18,33 3,24 3,13" fill="none" stroke="#C9A84C" stroke-width="1"/>
+      <polygon points="18,3 27,13 18,22 9,13" fill="rgba(201,168,76,0.15)" stroke="#C9A84C" stroke-width="0.8"/>
+      <polygon points="18,22 27,13 33,24 18,33 3,24 9,13" fill="rgba(201,168,76,0.08)" stroke="#C9A84C" stroke-width="0.8"/>
+    </svg>
+    <span class="nav-brand-name">DiamondAI</span>
+  </div>
+  <a href="/" class="nav-link">&#9670;&nbsp; Back to Predictor</a>
+</nav>
+
+<div class="hero">
+  <p class="hero-eyebrow">Reference Guide</p>
+  <h1 class="hero-title">Diamond <em>Measurements</em></h1>
+  <p class="hero-sub">Select any input field below to learn what it means, valid data ranges, how it is calculated, and expert tips.</p>
+  <div class="gold-line"></div>
+</div>
+
+<div class="selector-wrap">
+  <label for="fieldSel" class="sel-label">Choose a field to explore</label>
+  <div class="select-outer">
+    <select id="fieldSel" class="field-sel">
+      <option value="carat">Carat (weight)</option>
+      <option value="depth">Depth %</option>
+      <option value="table">Table %</option>
+      <option value="x">Length — x (mm)</option>
+      <option value="y">Width — y (mm)</option>
+      <option value="z">Height — z (mm)</option>
+      <option value="cut">Cut grade</option>
+      <option value="color">Color grade</option>
+      <option value="clarity">Clarity grade</option>
+    </select>
+  </div>
+</div>
+
+<div class="content-wrap">
+  <div class="info-card" id="mainCard"></div>
+</div>
+
+<div class="page-footer">
+  <a href="/" class="btn-back">&#9670;&nbsp; Predict a Diamond Price</a>
+</div>
+
+<script>
+const data = {
+  carat:{
+    name:"Carat",sub:"The weight of the diamond",type:"numeric",unit:"ct",
+    min:0.20,max:5.01,typical:"0.50 – 2.00",ideal:"0.70 – 1.50",
+    formula:["1 carat = 0.2 grams","Measured on a precision jeweller's scale — cannot be derived from dimensions alone.","Approximation for round brilliants:","Carat ≈ x × y × z × 0.0061"],
+    tips:["Carat is the single biggest price driver — doubling carat roughly quadruples cost.","Prices jump sharply at milestone weights: 0.50, 0.75, 1.00, 1.50, 2.00 ct.","A 'carat' here is diamond weight, not gold purity (karat).","Dataset range: 0.20 – 5.01 ct; most entries fall between 0.40 – 1.50 ct."]
+  },
+  depth:{
+    name:"Depth %",sub:"Total depth relative to average girdle width",type:"numeric",unit:"%",
+    min:43.0,max:79.0,typical:"58 – 68",ideal:"59 – 63",
+    formula:["Depth % = (z / ((x + y) / 2)) × 100","where x = length, y = width, z = height (all in mm)"],
+    tips:["Too shallow (< 58%): diamond looks large but loses brilliance out the bottom.","Too deep (> 65%): light escapes through the sides — stone appears dark.","Ideal depth retains light internally for maximum sparkle.","Dataset range: 43.0 – 79.0; aim for 59 – 63 for round brilliant cuts."]
+  },
+  table:{
+    name:"Table %",sub:"Width of the top flat facet relative to overall girdle width",type:"numeric",unit:"%",
+    min:43.0,max:95.0,typical:"53 – 63",ideal:"54 – 58",
+    formula:["Table % = (table width / average girdle diameter) × 100","Measured by a gemologist's gauge.","Approximation: Table % ≈ (widest top facet / y) × 100"],
+    tips:["The table is the largest flat facet on top of the diamond.","A very large table (> 65%) reduces scintillation — less fire and sparkle.","A very small table (< 50%) also reduces light return.","Ideal for round brilliant: 54 – 58%. Dataset range: 43 – 95."]
+  },
+  x:{
+    name:"Length — x",sub:"Longest horizontal dimension of the diamond",type:"numeric",unit:"mm",
+    min:0.0,max:10.74,typical:"4.0 – 8.0",ideal:"4.5 – 7.0",
+    formula:["x is measured directly with a digital caliper in mm.","For a round brilliant, x ≈ y (both are the girdle diameter).","For fancy shapes, x is the longest face-up dimension."],
+    tips:["x, y, z together define the full physical size of the stone.","Very low x (< 3 mm) typically means a sub-0.30 ct micro-stone.","x and y should be nearly equal for round cuts — a large difference indicates an oval or pear shape.","A typical 1-carat round diamond measures ~6.5 mm across."]
+  },
+  y:{
+    name:"Width — y",sub:"Shortest horizontal dimension of the diamond",type:"numeric",unit:"mm",
+    min:0.0,max:58.9,typical:"4.0 – 8.0",ideal:"4.5 – 7.0",
+    formula:["y is measured directly with a digital caliper in mm.","For round diamonds: y ≈ x","Length-to-width ratio = x / y","  → 1.00 = perfectly round","  → 1.35+ = elongated fancy shape"],
+    tips:["The dataset has an outlier at y = 58.9 — treat values above 15 mm with caution.","For round brilliants, |x − y| should be less than 0.1 mm.","Length-to-width ratio matters for fancy shapes: ovals ~1.30–1.50, pears ~1.50–1.75.","Typical range for gem-quality stones in the dataset: 4.0 – 8.5 mm."]
+  },
+  z:{
+    name:"Height — z",sub:"Vertical depth from table to culet",type:"numeric",unit:"mm",
+    min:0.0,max:31.8,typical:"2.5 – 5.5",ideal:"2.8 – 4.5",
+    formula:["z is measured with a caliper from the table to the culet.","Depth % = (z / ((x + y) / 2)) × 100","Expected z for ideal depth (round brilliant):","z ≈ 0.61 × ((x + y) / 2)"],
+    tips:["z directly feeds into the Depth % calculation — they are linked.","A z value much larger than ~0.65× the average width indicates a deep cut.","The dataset has a 31.8 mm outlier — values above 10 mm are likely data errors.","For a 1-carat round (~6.5 mm wide), ideal z is roughly 3.9 – 4.1 mm."]
+  },
+  cut:{
+    name:"Cut grade",sub:"Quality of proportions, symmetry, and polish",type:"categorical",
+    cats:[
+      {name:"Fair",desc:"Noticeable reduction in brilliance. Acceptable for small side stones."},
+      {name:"Good",desc:"Reflects most light. Good value for budget-conscious buyers."},
+      {name:"Very Good",desc:"Excellent light return. Minor trade-offs vs Ideal, often invisible."},
+      {name:"Premium",desc:"Equivalent to Ideal in most grading systems. High brilliance."},
+      {name:"Ideal",desc:"Maximum brilliance and fire. Top 3% of all diamonds by cut quality."}
+    ],
+    tips:["Cut is the only grade fully in the cutter's control — carat, color, clarity are natural properties.","Cut has the greatest visual impact on sparkle and beauty.","A lower-color, lower-clarity diamond with Ideal cut can outshine a higher-graded poor-cut stone.","Always prioritise cut grade when budgeting — it is the hardest trait to compensate for."]
+  },
+  color:{
+    name:"Color grade",sub:"Amount of yellow or brown tint present in the stone",type:"categorical",
+    cats:[
+      {name:"D",desc:"Completely colorless. Rarest and most valuable. Only detectable by experts."},
+      {name:"E",desc:"Colorless. Minuscule traces detectable only by experts under magnification."},
+      {name:"F",desc:"Colorless. Slight color detected under magnification — none visible face-up."},
+      {name:"G",desc:"Near-colorless. Excellent face-up appearance. Best value in this tier."},
+      {name:"H",desc:"Near-colorless. Slight warmth visible. Most popular buyer choice."},
+      {name:"I",desc:"Near-colorless. Slight tint detectable. Great value, especially in yellow gold."},
+      {name:"J",desc:"Near-colorless. Noticeable warmth. Pairs well with yellow/rose gold settings."}
+    ],
+    tips:["D–F are colorless — premium pricing, most noticeable difference in platinum/white gold.","G–H is the best value range — near-colorless face-up at significantly lower cost.","Color is graded face-down on a white background; real-world visibility is much less apparent.","Higher carat = color more visible, so prioritise higher color grades for stones above 1.5 ct."]
+  },
+  clarity:{
+    name:"Clarity grade",sub:"Presence and visibility of internal inclusions and surface blemishes",type:"categorical",
+    cats:[
+      {name:"IF",desc:"Internally Flawless. No inclusions visible under 10× magnification."},
+      {name:"VVS1",desc:"Very Very Slightly Included 1. Extremely difficult to see under 10×."},
+      {name:"VVS2",desc:"Very Very Slightly Included 2. Very difficult to see under 10×."},
+      {name:"VS1",desc:"Very Slightly Included 1. Minor inclusions not visible to the naked eye."},
+      {name:"VS2",desc:"Very Slightly Included 2. Generally not visible to the naked eye."},
+      {name:"SI1",desc:"Slightly Included 1. Visible under 10×; eye-clean in most cases."},
+      {name:"SI2",desc:"Slightly Included 2. May be visible to a sharp naked eye."},
+      {name:"I1",desc:"Included 1. Obvious inclusions that may affect brilliance and durability."}
+    ],
+    tips:["Eye-clean (no inclusions visible to the naked eye) is the practical goal for most buyers.","VS2 and SI1 offer the best value — eye-clean at a fraction of IF/VVS prices.","Clarity matters more for step cuts (emerald, asscher) — brilliant cuts hide inclusions better.","Always view the clarity plot on the GIA certificate before purchasing."]
+  }
+};
+
+function barMetrics(min,max,ideal){
+  const range=max-min;
+  const parts=ideal.split("–").map(s=>parseFloat(s.trim()));
+  return{left:(((parts[0]-min)/range)*100).toFixed(1),width:(((parts[1]-parts[0])/range)*100).toFixed(1)};
+}
+
+function render(key){
+  const d=data[key];
+  const card=document.getElementById("mainCard");
+  const isNum=d.type==="numeric";
+  const badgeClass=isNum?"badge-num":"badge-cat";
+  const badgeText=isNum?"Numerical input":"Categorical input";
+
+  if(isNum){
+    const bw=barMetrics(d.min,d.max,d.ideal);
+    card.innerHTML=`
+<div class="card-head">
+  <div>
+    <div class="field-name">${d.name} <span class="field-unit">(${d.unit})</span></div>
+    <div class="field-sub">${d.sub}</div>
+  </div>
+  <span class="badge ${badgeClass}">${badgeText}</span>
+</div>
+<div class="stats-grid">
+  <div class="stat-box"><div class="stat-label">Minimum</div><div class="stat-val">${d.min}<span class="stat-unit"> ${d.unit}</span></div></div>
+  <div class="stat-box"><div class="stat-label">Maximum</div><div class="stat-val">${d.max}<span class="stat-unit"> ${d.unit}</span></div></div>
+  <div class="stat-box"><div class="stat-label">Typical range</div><div class="stat-val compact">${d.typical}<span class="stat-unit"> ${d.unit}</span></div></div>
+  <div class="stat-box ideal"><div class="stat-label">Ideal range</div><div class="stat-val compact gold">${d.ideal}<span class="stat-unit"> ${d.unit}</span></div></div>
+</div>
+<div class="range-section">
+  <div class="sec-title">Value range</div>
+  <div class="range-labels"><span>${d.min} ${d.unit}</span><span class="ideal-lbl">ideal: ${d.ideal} ${d.unit}</span><span>${d.max} ${d.unit}</span></div>
+  <div class="range-track"><div class="range-fill" style="left:${bw.left}%;width:${bw.width}%;"></div></div>
+</div>
+<div class="divider"></div>
+<div class="sec-title">How to calculate / measure</div>
+<div class="formula-box">${d.formula.join("<br>")}</div>
+<div class="divider"></div>
+<div class="sec-title">Key facts &amp; tips</div>
+<ul class="tip-list">${d.tips.map(t=>`<li>${t}</li>`).join("")}</ul>`;
+  } else {
+    card.innerHTML=`
+<div class="card-head">
+  <div>
+    <div class="field-name">${d.name}</div>
+    <div class="field-sub">${d.sub}</div>
+  </div>
+  <span class="badge ${badgeClass}">${badgeText}</span>
+</div>
+<div class="sec-title">Grade options</div>
+<div class="cats-grid">${d.cats.map(c=>`<div class="cat-chip"><div class="cat-name">${c.name}</div><div class="cat-desc">${c.desc}</div></div>`).join("")}</div>
+<div class="divider"></div>
+<div class="sec-title">Key facts &amp; tips</div>
+<ul class="tip-list">${d.tips.map(t=>`<li>${t}</li>`).join("")}</ul>`;
+  }
+}
+
+render("carat");
+document.getElementById("fieldSel").addEventListener("change",function(){render(this.value);});
+</script>
+
+</body>
+</html>
